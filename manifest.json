@@ -1,0 +1,21 @@
+[
+    {
+        "guid": "5c534381-91a3-43cb-907a-35aa02eb9d2c",
+        "name": "Playback Reporting",
+        "description": "Collect and show user play statistics. Community v18 build: fixes IUserManager.GetUsers() on Jellyfin 10.11.9+ (official catalog is still on 17).",
+        "overview": "Collect and show user play statistics",
+        "owner": "thomasdelorge",
+        "category": "Administration",
+        "versions": [
+            {
+                "version": "18.0.0.0",
+                "changelog": "- Fix IUserManager.Users -> GetUsers() for Jellyfin 10.11.9 (#130)\n- Community v18 package; same plugin GUID as the official plugin so Jellyfin treats this as an in-place update",
+                "targetAbi": "10.11.0.0",
+                "sourceUrl": "https://github.com/thomasdelorge/jellyfin-plugin-playbackreporting/releases/download/v18/playback-reporting_18.0.0.0.zip",
+                "checksum": "9cc622cf83299e8f5cd52de3b2c52c14",
+                "timestamp": "2026-08-13T18:57:40Z"
+            }
+        ],
+        "imageUrl": "https://repo.jellyfin.org/releases/plugin/images/jellyfin-plugin-playbackreporting.png"
+    }
+]
