@@ -1,18 +1,119 @@
-name: '🚀 Publish Plugin'
+name: 'Publish plugin catalog'
 
 on:
-  release:
-    types:
-      - released
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to rebuild and publish (e.g. v18)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publish-catalog
+  cancel-in-progress: false
 
 jobs:
-  call:
-    uses: jellyfin/jellyfin-meta-plugins/.github/workflows/publish.yaml@master
-    with:
-      version: ${{ github.event.release.tag_name }}
-      is-unstable: ${{ github.event.release.prerelease }}
-    secrets:
-      deploy-host: ${{ secrets.REPO_HOST }}
-      deploy-user: ${{ secrets.REPO_USER }}
-      deploy-key: ${{ secrets.REPO_KEY }}
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}"
+          TAG="${TAG#refs/tags/}"
+          RAW="${TAG#v}"
+          case "$RAW" in
+            *.*.*.*) VERSION="$RAW" ;;
+            *.*.*)   VERSION="${RAW}.0" ;;
+            *.*)     VERSION="${RAW}.0.0" ;;
+            *)       VERSION="${RAW}.0.0.0" ;;
+          esac
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "zip_url=https://github.com/${{ github.repository }}/releases/download/${TAG}/playback-reporting_${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build plugin zip
+        uses: oddstr13/jellyfin-plugin-repository-manager@9497a0a499416cc572ed2e07a391d9f943a37b4d
+        id: jprm
+        with:
+          version: ${{ steps.ver.outputs.version }}
+          dotnet-target: net9.0
+          output: ./artifacts
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG='${{ steps.ver.outputs.tag }}'
+          VERSION='${{ steps.ver.outputs.version }}'
+          ZIP='${{ steps.jprm.outputs.artifact }}'
+          DEST="playback-reporting_${VERSION}.zip"
+          cp "$ZIP" "$DEST"
+          NOTES="Playback Reporting ${VERSION}. Community v18 for Jellyfin 10.11.9+: IUserManager.Users -> GetUsers(). Official catalog is still on 17. Same plugin GUID, so Jellyfin treats this as an in-place update."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DEST" --clobber
+          else
+            gh release create "$TAG" "$DEST" --title "$TAG" --notes "$NOTES"
+          fi
+
+      - name: Update manifest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP_URL: ${{ steps.ver.outputs.zip_url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          pipx install jprm
+          mkdir -p gh-pages
+          if gh api "repos/${{ github.repository }}/contents/manifest.json?ref=gh-pages" --jq .content 2>/dev/null | tr -d '\n' >/tmp/b64 && [ -s /tmp/b64 ]; then
+            base64 -d </tmp/b64 > gh-pages/manifest.json
+          else
+            echo '[]' > gh-pages/manifest.json
+          fi
+          cp repo-pages/index.html gh-pages/index.html
+          touch gh-pages/.nojekyll
+          ZIP="playback-reporting_${{ steps.ver.outputs.version }}.zip"
+          jprm repo add --plugin-url "$ZIP_URL" gh-pages/manifest.json "$ZIP"
+
+      - name: Publish GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: gh-pages
+          branch: gh-pages
+          clean: true
+
+      - name: Enable GitHub Pages (best effort)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        continue-on-error: true
+        shell: bash
+        run: |
+          gh api --method POST "repos/${{ github.repository }}/pages" \
+            -f "source[branch]=gh-pages" \
+            -f "source[path]=/" \
+            || gh api --method PUT "repos/${{ github.repository }}/pages" \
+            -f "source[branch]=gh-pages" \
+            -f "source[path]=/" \
+            || true

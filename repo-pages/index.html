@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playback Reporting plugin catalog</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0 auto;
+      max-width: 42rem;
+      padding: 2.5rem 1.25rem;
+      font: 16px/1.5 system-ui, sans-serif;
+      color: #ececec;
+      background: #101014;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: .35rem; }
+    p, li { color: #c8c8d0; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: .9em;
+    }
+    code {
+      padding: .1em .35em;
+      border-radius: 4px;
+      background: #1c1c24;
+    }
+    pre {
+      overflow: auto;
+      padding: .9rem 1rem;
+      border-radius: 8px;
+      background: #1c1c24;
+    }
+    a { color: #8ab4ff; }
+    .muted { color: #9a9aaa; font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <h1>Playback Reporting catalog</h1>
+  <p>Community <strong>v18</strong> of the official Jellyfin Playback Reporting plugin. Same GUID, so Jellyfin installs it as an update of the catalog v17 build that crashes Custom Query on 10.11.9+.</p>
+
+  <h2>Add this repository in Jellyfin</h2>
+  <ol>
+    <li>Dashboard → Plugins → Repositories → Add</li>
+    <li>Name: <code>Playback Reporting v18</code></li>
+    <li>URL:</li>
+  </ol>
+  <pre id="manifest-url">manifest.json</pre>
+  <ol start="4">
+    <li>Save, confirm the third-party warning</li>
+    <li>Catalog → Playback Reporting → install / update to <strong>18.0.0.0</strong></li>
+    <li>Restart Jellyfin if asked</li>
+  </ol>
+
+  <p class="muted">Keep the official Jellyfin repository enabled. Jellyfin merges catalogs by plugin GUID and picks the highest version.</p>
+  <p class="muted">Source: <a href="https://github.com/thomasdelorge/jellyfin-plugin-playbackreporting">github.com/thomasdelorge/jellyfin-plugin-playbackreporting</a></p>
+
+  <script>
+    const base = location.href.replace(/index\.html(?:\?.*)?$/, '');
+    const url = new URL('manifest.json', base).href;
+    document.getElementById('manifest-url').textContent = url;
+  </script>
+</body>
+</html>

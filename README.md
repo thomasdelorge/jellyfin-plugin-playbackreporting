@@ -1,51 +1,65 @@
 <h1 align="center">Jellyfin Playback Reporting Plugin</h1>
-<h3 align="center">Part of the <a href="https://jellyfin.org">Jellyfin Project</a></h3>
+<h3 align="center">Community v18 fork</h3>
 
 <p align="center">
-<img alt="Plugin Banner" src="https://raw.githubusercontent.com/jellyfin/jellyfin-ux/master/plugins/SVG/jellyfin-plugin-playbackreporting.svg?sanitize=true"/>
-<br/>
-<br/>
-<a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting/actions?query=workflow%3A%22Test+Build+Plugin%22">
-<img alt="GitHub Workflow Status" src="https://img.shields.io/github/workflow/status/jellyfin/jellyfin-plugin-playbackreporting/Test%20Build%20Plugin.svg">
-</a>
-<a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting">
-<img alt="GPLv3 License" src="https://img.shields.io/github/license/jellyfin/jellyfin-plugin-playbackreporting.svg"/>
-</a>
-<a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting/releases">
-<img alt="Current Release" src="https://img.shields.io/github/release/jellyfin/jellyfin-plugin-playbackreporting.svg"/>
-</a>
+Same plugin as <a href="https://github.com/jellyfin/jellyfin-plugin-playbackreporting">jellyfin/jellyfin-plugin-playbackreporting</a>, packaged as <strong>18.0.0.0</strong> so Jellyfin 10.11.9+ can run Custom Query again.
 </p>
 
-## About
+## Why this fork
 
-This plugin enables the collection and visualization of user and media activity on your server.
-This information can be viewed as a multitude of different graphs, and can also be queried straight from the Jellyfin database.
+Official catalog [v17 is stuck](https://github.com/jellyfin/jellyfin-plugin-playbackreporting/issues/133): GitHub tagged v18 (GetUsers fix for 10.11.9+) but [PR #131](https://github.com/jellyfin/jellyfin-plugin-playbackreporting/pull/131) was never merged, so the zip is still `17.0.0.0`. Custom Query then throws `MissingMethodException` on `IUserManager.get_Users()`.
 
-## Installation
+This repo keeps the **same plugin GUID**, so Jellyfin treats 18.0.0.0 as an in-place update of the official plugin.
 
-[See the official documentation for install instructions](https://jellyfin.org/docs/general/server/plugins/index.html#installing).
+## Install from the catalog (recommended)
 
-## Build
+1. Jellyfin Dashboard → Plugins → Repositories → Add
+2. Name: `Playback Reporting v18`
+3. URL:
 
-1. To build this plugin you will need [.Net 8.x](https://dotnet.microsoft.com/download/dotnet/8.0).
+```
+https://thomasdelorge.github.io/jellyfin-plugin-playbackreporting/manifest.json
+```
 
-2. Build plugin with following command
-  ```
-  dotnet publish --configuration Release --output bin
-  ```
+4. Save and confirm the third-party repository warning
+5. Catalog → Playback Reporting → Install / Update to **18.0.0.0**
+6. Restart Jellyfin if prompted
 
-3. Place the dll-file in the `plugins/playbackreporting` folder (you might need to create the folders) of your JF install
+Leave the official Jellyfin repository enabled. Catalogs are merged by GUID; the highest version wins.
 
-## Releasing
+## Build locally
 
-To release the plugin we recommend [JPRM](https://github.com/oddstr13/jellyfin-plugin-repository-manager) that will build and package the plugin.
-For additional context and for how to add the packaged plugin zip to a plugin manifest see the [JPRM documentation](https://github.com/oddstr13/jellyfin-plugin-repository-manager) for more info.
+Requires [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0) and [jprm](https://github.com/oddstr13/jellyfin-plugin-repository-manager) (`pip install jprm`).
 
-## Contributing
+```bash
+# Linux / macOS
+./scripts/build-plugin.sh 18.0.0.0
+```
 
-We welcome all contributions and pull requests! If you have a larger feature in mind please open an issue so we can discuss the implementation before you start.
-In general refer to our [contributing guidelines](https://github.com/jellyfin/.github/blob/master/CONTRIBUTING.md) for further information.
+```powershell
+# Windows
+.\scripts\build-plugin.ps1
+```
+
+The zip lands in `artifacts/`. Sideloading DLLs by hand is not needed if you use the catalog URL above.
+
+## Publish a release (maintainers)
+
+GitHub Actions builds the zip with jprm, attaches it to the GitHub Release, and publishes `manifest.json` on GitHub Pages.
+
+```bash
+git tag v18
+git push origin v18
+```
+
+First time only: GitHub → Settings → Pages → Deploy from branch `gh-pages` / root (the workflow also tries to enable this).
+
+Rebuild an existing tag: Actions → **Publish plugin catalog** → Run workflow → tag `v18`.
+
+## Upstream
+
+Please prefer the official plugin once [PR #131](https://github.com/jellyfin/jellyfin-plugin-playbackreporting/pull/131) ships. Until then, this catalog is a drop-in v18.
 
 ## Licence
 
-This plugins code and packages are distributed under the GPLv3 License. See [LICENSE](./LICENSE) for more information.
+GPLv3. See [LICENSE](./LICENSE).
